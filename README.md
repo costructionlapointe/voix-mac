@@ -3,9 +3,10 @@
 Contrôle ton Mac à la voix, en français québécois. Gratuit et à code ouvert :
 la reconnaissance vocale et l'IA roulent sur ton Mac, sans abonnement.
 
-> **Version d'essai.** Chaque changement est essayé automatiquement sur un Mac
-> de GitHub, avec une voix de synthèse. Un vrai micro, une vraie voix et la
-> touche Option n'ont pas encore été essayés.
+> **Version d'essai.** Essayé sur un Mac de GitHub (macOS 15), avec une voix de
+> synthèse : installation, reconnaissance vocale, ouvrir une application, écrire
+> et cliquer dans TextEdit. Pas encore essayé : un vrai micro, la touche Option,
+> Chrome, et cliquer un lien dans une page Web.
 
 ## Installer
 

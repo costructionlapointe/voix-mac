@@ -1,6 +1,5 @@
 name: Essai sur un vrai Mac
 on:
-  push:
   workflow_dispatch:
 permissions:
   contents: read
