@@ -81,7 +81,7 @@ class Deroulement(unittest.TestCase):
         self.assertEqual(lancer("Ouvre mon CRM", [("dire", "Quelle adresse ?")])[0], [])
 
     def test_plusieurs_etapes(self):
-        fait, dit, _ = lancer("ouvre Mail et commence un message", [
+        fait, dit, _ = lancer("commence un message dans Mail", [
             ("ouvrir_app", "Mail"), ("cliquer", "1"), ("fini", "C'est prêt.")])
         self.assertEqual(fait, [("ouvrir_app", "Mail"), ("cliquer", "1")])
         self.assertEqual(dit, ["C'est prêt."])
@@ -97,9 +97,21 @@ class Deroulement(unittest.TestCase):
 
     def test_ia_qui_se_repete(self):
         a, b = ("ouvrir_app", "Notes"), ("ouvrir_app", "TextEdit")
-        fait, dit, _ = lancer("ouvre Notes et TextEdit", [a, b, a, b])
+        fait, dit, _ = lancer("prépare Notes avec TextEdit", [a, b, a, b])
         self.assertEqual(fait, [a, b])
         self.assertEqual(len(dit), 1)
+
+    def test_deux_etapes_sans_ia(self):
+        self.assertEqual(lancer("Ouvre Notes et ensuite écris bonjour et merci.")[0],
+                         [("ouvrir_app", "Notes"), ("ecrire", "bonjour et merci")])
+
+    def test_texte_invente_demande_ok(self):
+        fait, _, questions = lancer("prépare une note", [("ecrire", "Bonjour")])
+        self.assertEqual((fait, len(questions)), ([], 1))
+
+    def test_ia_ne_reecrit_pas(self):
+        fait, _, _ = lancer("mets bonjour dans la note", [("ecrire", "bonjour")] * 9)
+        self.assertEqual(fait, [("ecrire", "bonjour")])
 
     def test_limite_etapes(self):
         fait, dit, _ = lancer("tourne en rond", [("defiler", "bas")] * 20)

@@ -142,6 +142,26 @@ def commande_directe(phrase, elements, applications=()):
     return None
 
 
+def commandes_directes(phrase, elements, applications=()):
+    """Découpe « ouvre Notes puis écris bonjour » en étapes simples, ou None.
+
+    Si une seule étape n'est pas claire, toute la phrase va à l'IA.
+    """
+    seule = commande_directe(phrase, elements, applications)
+    if seule:
+        return [seule]
+    m = re.match(r"(.+?),?\s+(?:et ensuite|et puis|puis|ensuite|pis|et)\s+(.+)$",
+                 phrase.strip(), re.I | re.S)
+    if not m:
+        return None
+    debut = commande_directe(m.group(1), elements, applications)
+    # Après un clic l'écran change : ces demandes-là vont à l'IA.
+    if not debut or debut[0] == "cliquer":
+        return None
+    suite = commandes_directes(m.group(2), [], applications)
+    return [debut] + suite if suite else None
+
+
 def demander(phrase, app, elements, historique):
     """Demande la prochaine action à l'IA locale (Ollama)."""
     liste = "\n".join(f"{e['id']}. [{e['role']}] {e['nom'] or '(sans nom)'}"
@@ -177,14 +197,15 @@ def lire_reponse(texte):
 def executer_demande(phrase, mac, dire, confirmer, demander=demander,
                      arret=lambda: False, max_etapes=8):
     """Mène une demande jusqu'au bout. Retourne la liste de ce qui a été fait."""
-    historique, ouverts = [], set()
+    historique, deja = [], set()
     app, elements = mac.regarder()
-    directe = commande_directe(phrase, elements, mac.applications())
-    for _ in range(max_etapes):
+    directes = commandes_directes(phrase, elements, mac.applications())
+    for etape in range(len(directes) if directes else max_etapes):
         if arret():
             dire("J'arrête.")
             return historique
-        action, valeur = directe or demander(phrase, app, elements, historique)
+        action, valeur = (directes[etape] if directes
+                          else demander(phrase, app, elements, historique))
         # L'IA a pu réfléchir plusieurs secondes : on revérifie l'arrêt.
         if arret():
             dire("J'arrête.")
@@ -192,30 +213,35 @@ def executer_demande(phrase, mac, dire, confirmer, demander=demander,
         if action in ("dire", "fini"):
             dire(valeur or "C'est fini.")
             return historique
-        if action in ("ouvrir_app", "ouvrir_site") and (action, valeur) in ouverts:
-            # L'IA recommence ce qui est déjà fait : on arrête là.
-            dire("J'ai " + ", puis ".join(historique) + ".")
-            return historique
-        if action == "cliquer" and not trouver(valeur, elements):
+        el = trouver(valeur, elements) if action == "cliquer" else None
+        if action == "cliquer" and not el:
             historique.append(f"ÉCHEC : le numéro {valeur} n'existe pas")
             continue
+        cle = (action, el["nom"] if el else valeur)
+        if not directes and action != "defiler" and cle in deja:
+            # L'IA recommence ce qui est déjà fait : on arrête là.
+            reussi = [h for h in historique if not h.startswith("ÉCHEC")]
+            dire("J'ai " + ", puis ".join(reussi) + ". Vérifie que c'est complet.")
+            return historique
         question = raison_confirmation(action, valeur, elements)
+        if action == "ecrire" and not directes and not mots(valeur) <= mots(phrase):
+            question = f"J'écris « {valeur[:200]} » ?"  # texte inventé par l'IA
         if question and not confirmer(question):
             dire("Correct, je ne le fais pas.")
             return historique
         try:
-            fait = mac.agir(action, valeur, trouver(valeur, elements))
+            fait = mac.agir(action, valeur, el)
         except Exception as e:  # l'IA peut essayer autrement
             historique.append(f"ÉCHEC de {action} {valeur} : {e}")
-            if directe:
+            if directes:
                 dire(f"Ça n'a pas marché : {e}")
                 return historique
             continue
         historique.append(fait)
-        ouverts.add((action, valeur))
-        if directe:
-            return historique
-        app, elements = mac.regarder()
-    dire("J'ai arrêté après plusieurs étapes. Vérifie l'écran, "
-         "ce n'est peut-être pas fini.")
+        deja.add(cle)
+        if not directes:
+            app, elements = mac.regarder()
+    if not directes:
+        dire("J'ai arrêté après plusieurs étapes. Vérifie l'écran, "
+             "ce n'est peut-être pas fini.")
     return historique

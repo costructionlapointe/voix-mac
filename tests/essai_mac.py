@@ -2,6 +2,7 @@
 
     .venv/bin/python -m tests.essai_mac
 """
+import signal
 import subprocess
 import sys
 import tempfile
@@ -16,14 +17,21 @@ from voixmac import cerveau, mac, voix
 resultats = []
 
 
+def trop_long(*_):
+    raise TimeoutError("trop long")
+
+
 def essai(nom):
     def deco(f):
         debut = time.time()
+        signal.signal(signal.SIGALRM, trop_long)
+        signal.alarm(240)
         try:
             detail, ok = f(), True
         except Exception as e:
             traceback.print_exc()
             detail, ok = repr(e), False
+        signal.alarm(0)
         resultats.append(ok)
         print(f"{'OK   ' if ok else 'ÉCHEC'} {nom} ({time.time() - debut:.1f} s) : {detail}",
               flush=True)
@@ -89,12 +97,20 @@ def _():
     return a
 
 
-@essai("demande à deux étapes avec l'IA")
+@essai("demande à deux étapes")
+def _():
+    fait = cerveau.executer_demande("Ouvre Notes et ensuite ouvre TextEdit", mac,
+                                    print, lambda q: False)
+    assert fait == ["ouvert Notes", "ouvert TextEdit"], fait
+    return fait
+
+
+@essai("demande libre avec l'IA")
 def _():
     dit = []
-    fait = cerveau.executer_demande("Ouvre Notes et ensuite ouvre TextEdit", mac,
+    fait = cerveau.executer_demande("J'aimerais que tu ouvres la Calculatrice", mac,
                                     dit.append, lambda q: False)
-    assert fait == ["ouvert Notes", "ouvert TextEdit"], (fait, dit)
+    assert len(fait) == 1 and fait[0].startswith("ouvert Cal"), (fait, dit)
     return fait, dit
 
 
@@ -112,12 +128,16 @@ def roles(limite=400):
 for nav in ("Safari", "Google Chrome"):
     @essai(f"lire une page et cliquer un lien dans {nav}")
     def _(nav=nav):
-        subprocess.run(["open", "-a", nav, "https://example.com"], check=True)
-        time.sleep(12)
-        debut = time.time()
-        app, elements = mac.regarder()
-        duree = time.time() - debut
-        liens = [e for e in elements if e["role"] == "lien"]
+        subprocess.run(["open", "-a", nav, "https://example.com"], check=True,
+                       timeout=90)
+        for _ in range(15):  # les Mac de GitHub sont lents
+            time.sleep(4)
+            debut = time.time()
+            app, elements = mac.regarder()
+            duree = time.time() - debut
+            liens = [e for e in elements if e["role"] == "lien"]
+            if liens:
+                break
         assert liens, (app, [e["nom"] for e in elements], roles())
         mac.agir("cliquer", str(liens[0]["id"]), liens[0])
         time.sleep(6)

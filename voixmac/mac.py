@@ -200,14 +200,15 @@ def _touche(combinaison):
 def agir(action, valeur, el=None):
     """Exécute une action et retourne une phrase qui dit ce qui a été fait."""
     if action == "ouvrir_app":
-        r = subprocess.run(["open", "-a", valeur], capture_output=True, text=True)
+        r = subprocess.run(["open", "-a", valeur], capture_output=True, text=True,
+                           timeout=30)
         if r.returncode:
             raise RuntimeError(f"je ne trouve pas l'application {valeur}")
         attente, fait = 1.5, f"ouvert {valeur}"
     elif action == "ouvrir_site":
         if not valeur.startswith("https://"):
             raise ValueError("l'adresse doit commencer par https://")
-        subprocess.run(["open", valeur], check=True)
+        subprocess.run(["open", valeur], check=True, timeout=30)
         attente, fait = 3.0, f"ouvert {valeur}"
     elif action == "cliquer":
         _cliquer(el)
