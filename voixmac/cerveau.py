@@ -103,11 +103,26 @@ def raison_confirmation(action, valeur, elements):
     return None
 
 
+# Sur un Mac en français, le nom affiché n'est pas celui du fichier.
+NOMS_FRANCAIS = {
+    "calculatrice": "Calculator", "calendrier": "Calendar", "plans": "Maps",
+    "reglages": "System Settings", "reglagessysteme": "System Settings",
+    "rappels": "Reminders", "courriel": "Mail", "courriels": "Mail",
+    "apercu": "Preview", "musique": "Music", "horloge": "Clock",
+    "meteo": "Weather", "dictaphone": "VoiceMemos", "livres": "Books",
+    "raccourcis": "Shortcuts", "chrome": "Google Chrome",
+    "word": "Microsoft Word", "excel": "Microsoft Excel",
+}
+
+
 def trouver_app(nom, applications):
     """Retrouve une application installée, même mal entendue (« sa farie »)."""
     def cle(t):
-        return re.sub(r"[^a-z0-9]", "", simplifier(t))
+        t = re.sub(r"^(?:l['’]|(?:le|la|les|mon|ma|mes)\s+)", "", simplifier(t).strip())
+        return re.sub(r"[^a-z0-9]", "", t)
     noms = {cle(a): a for a in applications}
+    if NOMS_FRANCAIS.get(cle(nom)) in applications:
+        return NOMS_FRANCAIS[cle(nom)]
     proches = difflib.get_close_matches(cle(nom), list(noms), n=1, cutoff=0.85)
     return noms[proches[0]] if proches else None
 

@@ -77,6 +77,13 @@ class Deroulement(unittest.TestCase):
                   "Va dans Safari"]:
             self.assertEqual(lancer(p)[0], [("ouvrir_app", "Safari")], p)
 
+    def test_noms_francais(self):
+        apps = ["Calculator", "System Settings", "Google Chrome", "Notes"]
+        for dit, vrai in [("la Calculatrice", "Calculator"), ("Réglages", "System Settings"),
+                          ("Chrome", "Google Chrome"), ("mes notes", "Notes"),
+                          ("mon CRM", None)]:
+            self.assertEqual(c.trouver_app(dit, apps), vrai, dit)
+
     def test_app_inconnue_va_a_ia(self):
         self.assertEqual(lancer("Ouvre mon CRM", [("dire", "Quelle adresse ?")])[0], [])
 

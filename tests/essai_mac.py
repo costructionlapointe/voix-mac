@@ -122,14 +122,16 @@ def roles(limite=400):
         e = file.pop(0)
         vus.append(mac._lire(e, "AXRole"))
         file.extend(mac._lire(e, "AXChildren") or [])
+        if vus[-1] == "AXLink":
+            print("lien vu :", mac._nom(e, "AXLink"), mac._lire(e, "AXEnabled"),
+                  mac._cadre(e), "fenêtre :", mac._cadre(f), flush=True)
     return {r: vus.count(r) for r in set(vus)}
 
 
 for nav in ("Safari", "Google Chrome"):
     @essai(f"lire une page et cliquer un lien dans {nav}")
     def _(nav=nav):
-        subprocess.run(["open", "-a", nav, "https://example.com"], check=True,
-                       timeout=90)
+        subprocess.Popen(["open", "-a", nav, "https://example.com"])
         for _ in range(15):  # les Mac de GitHub sont lents
             time.sleep(4)
             debut = time.time()

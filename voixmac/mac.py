@@ -7,7 +7,7 @@ from pathlib import Path
 import ApplicationServices as AS
 import Quartz
 
-from .cerveau import simplifier
+from .cerveau import simplifier, trouver_app
 
 ROLES = {
     "AXButton": "bouton", "AXLink": "lien", "AXTextField": "champ",
@@ -60,7 +60,9 @@ def _lire(element, attribut):
 def _cadre(element):
     pos, taille = _lire(element, "AXPosition"), _lire(element, "AXSize")
     if pos is None or taille is None:
-        return None
+        cadre = _lire(element, "AXFrame")
+        ok, r = AS.AXValueGetValue(cadre, AS.kAXValueCGRectType, None) if cadre else (0, 0)
+        return (r.origin.x, r.origin.y, r.size.width, r.size.height) if ok else None
     ok1, p = AS.AXValueGetValue(pos, AS.kAXValueCGPointType, None)
     ok2, t = AS.AXValueGetValue(taille, AS.kAXValueCGSizeType, None)
     return (p.x, p.y, t.width, t.height) if ok1 and ok2 else None
@@ -127,7 +129,8 @@ def _regarder():
         dans_page = bool(page)
         courant = page.popleft() if page else reste.popleft()
         role = _lire(courant, "AXRole")
-        if role in ROLES and _lire(courant, "AXEnabled") is not False:
+        if role in ROLES and (role == "AXLink"
+                              or _lire(courant, "AXEnabled") is not False):
             cadre = _cadre(courant)
             if cadre and _visible(cadre, limites):
                 elements.append({"id": len(elements) + 1, "role": ROLES[role],
@@ -200,6 +203,7 @@ def _touche(combinaison):
 def agir(action, valeur, el=None):
     """Exécute une action et retourne une phrase qui dit ce qui a été fait."""
     if action == "ouvrir_app":
+        valeur = trouver_app(valeur, applications()) or valeur
         r = subprocess.run(["open", "-a", valeur], capture_output=True, text=True,
                            timeout=30)
         if r.returncode:
