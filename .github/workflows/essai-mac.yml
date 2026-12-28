@@ -1,0 +1,26 @@
+name: Essai sur un vrai Mac
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests de la logique
+        run: python3 -m unittest discover -s tests -t .
+      - name: Ollama
+        run: |
+          brew install ollama
+          nohup ollama serve > /tmp/ollama.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:11434/api/version && break; sleep 1; done
+      - name: Installation
+        run: bash installer.command
+      - name: Essai
+        run: VOIXMAC_MODELE="$(cat .modele)" .venv/bin/python -m tests.essai_mac
