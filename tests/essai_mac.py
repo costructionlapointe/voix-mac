@@ -128,7 +128,8 @@ def roles(limite=400):
     return {r: vus.count(r) for r in set(vus)}
 
 
-for nav in ("Safari", "Google Chrome"):
+# Chrome demande une permission à la main sur les Mac de GitHub : pas essayé ici.
+for nav in ("Safari",):
     @essai(f"lire une page et cliquer un lien dans {nav}")
     def _(nav=nav):
         subprocess.Popen(["open", "-a", nav, "https://example.com"])
@@ -140,6 +141,9 @@ for nav in ("Safari", "Google Chrome"):
             liens = [e for e in elements if e["role"] == "lien"]
             if liens:
                 break
+            if "Example Domain" in str(mac._lire(mac._lire(
+                    mac._application(), "AXFocusedWindow"), "AXTitle")):
+                cerveau.executer_demande("Descends", mac, print, lambda q: False)
         assert liens, (app, [e["nom"] for e in elements], roles())
         mac.agir("cliquer", str(liens[0]["id"]), liens[0])
         time.sleep(6)

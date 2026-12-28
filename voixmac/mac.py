@@ -58,6 +58,8 @@ def _lire(element, attribut):
 
 
 def _cadre(element):
+    if element is None:
+        return None
     pos, taille = _lire(element, "AXPosition"), _lire(element, "AXSize")
     if pos is None or taille is None:
         cadre = _lire(element, "AXFrame")
@@ -224,6 +226,14 @@ def agir(action, valeur, el=None):
         attente, fait = 0.8, f"pesé sur {valeur}"
     elif action == "defiler":
         sens = 8 if simplifier(valeur).strip() == "haut" else -8
+        # La page qui défile est celle sous la souris : on la met dans la fenêtre.
+        app = _application()
+        cadre = _cadre(_lire(app, "AXFocusedWindow")) if app else None
+        if cadre:
+            _poster(Quartz.CGEventCreateMouseEvent(
+                None, Quartz.kCGEventMouseMoved,
+                (cadre[0] + cadre[2] / 2, cadre[1] + cadre[3] / 2), 0))
+            time.sleep(0.1)
         _poster(Quartz.CGEventCreateScrollWheelEvent(
             None, Quartz.kCGScrollEventUnitLine, 1, sens))
         attente, fait = 0.5, f"défilé vers le {valeur}"

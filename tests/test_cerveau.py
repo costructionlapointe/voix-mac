@@ -108,6 +108,11 @@ class Deroulement(unittest.TestCase):
         self.assertEqual(fait, [a, b])
         self.assertEqual(len(dit), 1)
 
+    def test_meme_app_deux_noms(self):
+        fait, _, _ = lancer("je veux compter", [("ouvrir_app", "TextEdit"),
+                                                ("ouvrir_app", "text edit")])
+        self.assertEqual(fait, [("ouvrir_app", "TextEdit")])
+
     def test_deux_etapes_sans_ia(self):
         self.assertEqual(lancer("Ouvre Notes et ensuite écris bonjour et merci.")[0],
                          [("ouvrir_app", "Notes"), ("ecrire", "bonjour et merci")])

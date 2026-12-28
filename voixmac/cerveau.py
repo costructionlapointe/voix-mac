@@ -228,6 +228,8 @@ def executer_demande(phrase, mac, dire, confirmer, demander=demander,
         if action in ("dire", "fini"):
             dire(valeur or "C'est fini.")
             return historique
+        if action == "ouvrir_app":  # « Calculatrice » et « Calculator » : la même
+            valeur = trouver_app(valeur, mac.applications()) or valeur
         el = trouver(valeur, elements) if action == "cliquer" else None
         if action == "cliquer" and not el:
             historique.append(f"ÉCHEC : le numéro {valeur} n'existe pas")
