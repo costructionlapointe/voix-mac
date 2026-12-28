@@ -12,7 +12,7 @@ OPTION_DROITE = 61  # code de la touche Option de droite
 DUREE_MAX = 60  # secondes
 # Aide la reconnaissance avec les mots courants. Jamais utilisé pour écouter un
 # oui ou un non : il ne faut pas influencer cette réponse.
-INDICE = ("Ouvre Safari. Clique sur Nouveau message. Écris bonjour. "
+INDICE = ("Ouvre Safari. Clique sur Nouveau message. Écris salut, à demain. "
           "Descends. Monte. Ouvre Mail, Chrome, Notes.")
 _modele = None
 

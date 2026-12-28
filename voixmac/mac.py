@@ -82,6 +82,15 @@ def _nom(element, role):
 
 def _application():
     app = _lire(AS.AXUIElementCreateSystemWide(), "AXFocusedApplication")
+    if app is None:
+        # Certaines applis (Safari) ne répondent pas ici : on prend celle de la
+        # fenêtre du dessus.
+        fenetres = Quartz.CGWindowListCopyWindowInfo(
+            Quartz.kCGWindowListOptionOnScreenOnly
+            | Quartz.kCGWindowListExcludeDesktopElements, Quartz.kCGNullWindowID)
+        pid = next((f["kCGWindowOwnerPID"] for f in fenetres or []
+                    if f.get("kCGWindowLayer") == 0), None)
+        app = AS.AXUIElementCreateApplication(pid) if pid else None
     if app is not None:
         # Chrome et les applis semblables cachent leur contenu sans ceci.
         AS.AXUIElementSetAttributeValue(app, "AXManualAccessibility", True)
@@ -90,13 +99,23 @@ def _application():
     return app
 
 
-def regarder():
+def regarder(essais=4):
     """Retourne (nom de l'application, éléments visibles sur lesquels agir)."""
+    for i in range(essais):
+        nom, elements = _regarder()
+        if elements:
+            break
+        if i < essais - 1:
+            time.sleep(1)  # l'application est peut-être en train d'ouvrir
+    return nom, elements
+
+
+def _regarder():
     app = _application()
     if app is None:
         return "inconnue", []
     nom_app = _lire(app, "AXTitle") or "inconnue"
-    fenetre = _lire(app, "AXFocusedWindow")
+    fenetre = _lire(app, "AXFocusedWindow") or _lire(app, "AXMainWindow")
     if fenetre is None:
         return nom_app, []
     limites = _cadre(fenetre)

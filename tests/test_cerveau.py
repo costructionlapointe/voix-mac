@@ -73,7 +73,8 @@ class Deroulement(unittest.TestCase):
         self.assertEqual(lancer("Écris bonjour et merci.")[0], [("ecrire", "bonjour et merci")])
 
     def test_ouvrir_direct_meme_mal_entendu(self):
-        for p in ["Ouvre Safari.", "Ouvre sa farie.", "ouvre l'application safari"]:
+        for p in ["Ouvre Safari.", "Ouvre sa farie.", "ouvre l'application safari",
+                  "Va dans Safari"]:
             self.assertEqual(lancer(p)[0], [("ouvrir_app", "Safari")], p)
 
     def test_app_inconnue_va_a_ia(self):

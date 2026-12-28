@@ -130,7 +130,7 @@ def commande_directe(phrase, elements, applications=()):
         if len(exacts) == 1:
             return "cliquer", str(exacts[0]["id"])
         return None
-    m = re.match(r"(?:ouvre|ouvres|ouvrir|lance)\s+(?:l['’]application\s+|l['’]appli\s+)?"
+    m = re.match(r"(?:ouvre|ouvres|ouvrir|lance|va dans|va sur)\s+(?:l['’]application\s+|l['’]appli\s+)?"
                  r"(.+)$", p, re.I)
     if m:
         app = trouver_app(m.group(1), applications)

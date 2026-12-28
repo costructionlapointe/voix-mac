@@ -62,7 +62,9 @@ for phrase, attendu in [("Ouvre Safari.", ("ouvrir_app", "Safari")),
     def _(phrase=phrase, attendu=attendu):
         t = parler(phrase)
         action = cerveau.commande_directe(t, [], mac.applications())
-        assert action == attendu, f"entendu {t!r}, compris {action}"
+        # La ponctuation est au choix de la reconnaissance : on compare les mots.
+        assert action and action[0] == attendu[0] and (
+            cerveau.mots(action[1]) == cerveau.mots(attendu[1])), f"entendu {t!r}, compris {action}"
         return t, action
 
 
@@ -87,12 +89,12 @@ def _():
     return a
 
 
-@essai("demande complète : ouvrir TextEdit")
+@essai("demande à deux étapes avec l'IA")
 def _():
     dit = []
-    fait = cerveau.executer_demande("Va dans TextEdit", mac, dit.append,
-                                    lambda q: False)
-    assert any("TextEdit" in x and "ÉCHEC" not in x for x in fait), (fait, dit)
+    fait = cerveau.executer_demande("Ouvre Notes et ensuite ouvre TextEdit", mac,
+                                    dit.append, lambda q: False)
+    assert "ouvert Notes" in fait and "ouvert TextEdit" in fait, (fait, dit)
     return fait, dit
 
 
