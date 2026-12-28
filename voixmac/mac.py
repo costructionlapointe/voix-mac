@@ -1,6 +1,7 @@
 """Les yeux et les mains : lit l'écran et agit, par l'accessibilité de macOS."""
 import subprocess
 import time
+from pathlib import Path
 
 import ApplicationServices as AS
 import Quartz
@@ -40,6 +41,14 @@ def permission_ok():
     """Vérifie l'accès Accessibilité ; macOS affiche la demande au besoin."""
     return bool(AS.AXIsProcessTrustedWithOptions(
         {AS.kAXTrustedCheckOptionPrompt: True}))
+
+
+def applications():
+    """Noms des applications installées."""
+    dossiers = ["/Applications", "/Applications/Utilities", "/System/Applications",
+                "/System/Applications/Utilities", Path.home() / "Applications",
+                "/System/Volumes/Preboot/Cryptexes/App/System/Applications"]
+    return sorted({a.stem for d in dossiers for a in Path(d).glob("*.app")})
 
 
 def _lire(element, attribut):

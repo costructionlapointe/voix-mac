@@ -17,6 +17,9 @@ class FauxMac:
     def regarder(self):
         return "Mail", ECRAN
 
+    def applications(self):
+        return ["Safari", "Mail", "TextEdit", "Notes"]
+
     def agir(self, action, valeur, el=None):
         if self.brise:
             raise RuntimeError("bloqué")
@@ -68,6 +71,13 @@ class Deroulement(unittest.TestCase):
 
     def test_ecrire_direct(self):
         self.assertEqual(lancer("Écris bonjour et merci.")[0], [("ecrire", "bonjour et merci")])
+
+    def test_ouvrir_direct_meme_mal_entendu(self):
+        for p in ["Ouvre Safari.", "Ouvre sa farie.", "ouvre l'application safari"]:
+            self.assertEqual(lancer(p)[0], [("ouvrir_app", "Safari")], p)
+
+    def test_app_inconnue_va_a_ia(self):
+        self.assertEqual(lancer("Ouvre mon CRM", [("dire", "Quelle adresse ?")])[0], [])
 
     def test_plusieurs_etapes(self):
         fait, dit, _ = lancer("ouvre Mail et commence un message", [

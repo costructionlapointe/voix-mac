@@ -2,6 +2,7 @@
 
 Aucune dépendance à macOS ici, donc tout se teste sur n'importe quel ordinateur.
 """
+import difflib
 import json
 import os
 import re
@@ -102,11 +103,20 @@ def raison_confirmation(action, valeur, elements):
     return None
 
 
-def commande_directe(phrase, elements):
+def trouver_app(nom, applications):
+    """Retrouve une application installée, même mal entendue (« sa farie »)."""
+    def cle(t):
+        return re.sub(r"[^a-z0-9]", "", simplifier(t))
+    noms = {cle(a): a for a in applications}
+    proches = difflib.get_close_matches(cle(nom), list(noms), n=1, cutoff=0.85)
+    return noms[proches[0]] if proches else None
+
+
+def commande_directe(phrase, elements, applications=()):
     """Commandes simples, faites tout de suite sans l'IA : (action, valeur) ou None."""
     p = phrase.strip().rstrip(".!?").strip()
 
-    m = re.match(r"(?:écris|écrit|ecris|tape)\s*:?\s+(.+)$", p, re.I | re.S)
+    m = re.match(r"(?:[ée]cri[stz]?|tape)\s*:?\s+(.+)$", p, re.I | re.S)
     if m:
         return "ecrire", m.group(1)
     # Une phrase avec plusieurs étapes va à l'IA.
@@ -120,7 +130,12 @@ def commande_directe(phrase, elements):
         if len(exacts) == 1:
             return "cliquer", str(exacts[0]["id"])
         return None
-    if re.match(r"(?:descends|descend|défile en bas)$", p, re.I):
+    m = re.match(r"(?:ouvre|ouvres|ouvrir|lance)\s+(?:l['’]application\s+|l['’]appli\s+)?"
+                 r"(.+)$", p, re.I)
+    if m:
+        app = trouver_app(m.group(1), applications)
+        return ("ouvrir_app", app) if app else None
+    if re.match(r"(?:descends|descend|descendre|défile en bas)$", p, re.I):
         return "defiler", "bas"
     if re.match(r"(?:monte|remonte)$", p, re.I):
         return "defiler", "haut"
@@ -164,7 +179,7 @@ def executer_demande(phrase, mac, dire, confirmer, demander=demander,
     """Mène une demande jusqu'au bout. Retourne la liste de ce qui a été fait."""
     historique = []
     app, elements = mac.regarder()
-    directe = commande_directe(phrase, elements)
+    directe = commande_directe(phrase, elements, mac.applications())
     for _ in range(max_etapes):
         if arret():
             dire("J'arrête.")

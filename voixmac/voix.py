@@ -10,6 +10,10 @@ import sounddevice as sd
 FREQUENCE = 16000
 OPTION_DROITE = 61  # code de la touche Option de droite
 DUREE_MAX = 60  # secondes
+# Aide la reconnaissance avec les mots courants. Jamais utilisé pour écouter un
+# oui ou un non : il ne faut pas influencer cette réponse.
+INDICE = ("Ouvre Safari. Clique sur Nouveau message. Écris bonjour. "
+          "Descends. Monte. Ouvre Mail, Chrome, Notes.")
 _modele = None
 
 
@@ -27,10 +31,11 @@ def charger():
                                device="cpu", compute_type="int8")
 
 
-def transcrire(son):
+def transcrire(son, indice=None):
     if son.size < FREQUENCE * 0.3 or float(np.abs(son).max()) < 0.005:
         return ""
-    segments, _ = _modele.transcribe(son, language="fr", vad_filter=True)
+    segments, _ = _modele.transcribe(son, language="fr", vad_filter=True,
+                                     initial_prompt=indice)
     return " ".join(s.text.strip() for s in segments).strip()
 
 
@@ -45,7 +50,7 @@ def ecouter_touche():
         time.sleep(0.15)
     if not morceaux:
         return ""
-    return transcrire(np.concatenate(morceaux).flatten())
+    return transcrire(np.concatenate(morceaux).flatten(), INDICE)
 
 
 def ecouter_secondes(duree):

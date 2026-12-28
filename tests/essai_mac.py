@@ -31,7 +31,7 @@ def essai(nom):
     return deco
 
 
-def parler(texte):
+def parler(texte, indice=voix.INDICE):
     """Fait dire le texte par la voix du Mac et le retranscrit."""
     f = tempfile.mktemp(suffix=".wav")
     base = ["say", "-o", f, "--data-format=LEI16@16000"]
@@ -39,7 +39,7 @@ def parler(texte):
         subprocess.run([*base, "-v", "Thomas", texte], check=True)
     with wave.open(f) as w:
         son = np.frombuffer(w.readframes(w.getnframes()), np.int16)
-    return voix.transcrire(son.astype(np.float32) / 32768)
+    return voix.transcrire(son.astype(np.float32) / 32768, indice)
 
 
 @essai("permission Accessibilité")
@@ -54,12 +54,23 @@ def _():
     return "chargée"
 
 
-for phrase, cle in [("Ouvre Safari.", "safari"), ("Descends.", "descend"),
-                    ("Écris bonjour, je passe demain.", "bonjour")]:
-    @essai(f"reconnaître « {phrase} »")
-    def _(phrase=phrase, cle=cle):
+for phrase, attendu in [("Ouvre Safari.", ("ouvrir_app", "Safari")),
+                        ("Descends.", ("defiler", "bas")),
+                        ("Écris bonjour, je passe demain.",
+                         ("ecrire", "bonjour, je passe demain"))]:
+    @essai(f"comprendre « {phrase} »")
+    def _(phrase=phrase, attendu=attendu):
         t = parler(phrase)
-        assert cle in cerveau.simplifier(t), f"entendu : {t!r}"
+        action = cerveau.commande_directe(t, [], mac.applications())
+        assert action == attendu, f"entendu {t!r}, compris {action}"
+        return t, action
+
+
+for phrase, attendu in [("Oui.", True), ("Non.", False), ("Non, attends.", False)]:
+    @essai(f"réponse « {phrase} »")
+    def _(phrase=phrase, attendu=attendu):
+        t = parler(phrase, None)
+        assert cerveau.est_oui(t) is attendu, f"entendu : {t!r}"
         return t
 
 
@@ -79,10 +90,21 @@ def _():
 @essai("demande complète : ouvrir TextEdit")
 def _():
     dit = []
-    fait = cerveau.executer_demande("Ouvre l'application TextEdit", mac, dit.append,
+    fait = cerveau.executer_demande("Va dans TextEdit", mac, dit.append,
                                     lambda q: False)
     assert any("TextEdit" in x and "ÉCHEC" not in x for x in fait), (fait, dit)
     return fait, dit
+
+
+@essai("ouvrir Safari et lire la page")
+def _():
+    cerveau.executer_demande("Ouvre Safari", mac, print, lambda q: False)
+    mac.agir("ouvrir_site", "https://example.com")
+    time.sleep(5)
+    app, elements = mac.regarder()
+    liens = [e["nom"] for e in elements if e["role"] == "lien"]
+    assert app == "Safari" and liens, (app, [e["nom"] for e in elements])
+    return liens
 
 
 @essai("écrire dans TextEdit et relire l'écran")
