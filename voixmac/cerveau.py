@@ -177,7 +177,7 @@ def lire_reponse(texte):
 def executer_demande(phrase, mac, dire, confirmer, demander=demander,
                      arret=lambda: False, max_etapes=8):
     """Mène une demande jusqu'au bout. Retourne la liste de ce qui a été fait."""
-    historique = []
+    historique, ouverts = [], set()
     app, elements = mac.regarder()
     directe = commande_directe(phrase, elements, mac.applications())
     for _ in range(max_etapes):
@@ -191,6 +191,10 @@ def executer_demande(phrase, mac, dire, confirmer, demander=demander,
             return historique
         if action in ("dire", "fini"):
             dire(valeur or "C'est fini.")
+            return historique
+        if action in ("ouvrir_app", "ouvrir_site") and (action, valeur) in ouverts:
+            # L'IA recommence ce qui est déjà fait : on arrête là.
+            dire("J'ai " + ", puis ".join(historique) + ".")
             return historique
         if action == "cliquer" and not trouver(valeur, elements):
             historique.append(f"ÉCHEC : le numéro {valeur} n'existe pas")
@@ -208,6 +212,7 @@ def executer_demande(phrase, mac, dire, confirmer, demander=demander,
                 return historique
             continue
         historique.append(fait)
+        ouverts.add((action, valeur))
         if directe:
             return historique
         app, elements = mac.regarder()

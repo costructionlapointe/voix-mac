@@ -95,6 +95,12 @@ class Deroulement(unittest.TestCase):
         fait, dit, _ = lancer("fais ça", [("ouvrir_app", "Mail")], arret=lambda: next(etats))
         self.assertEqual((fait, dit), ([], ["J'arrête."]))
 
+    def test_ia_qui_se_repete(self):
+        a, b = ("ouvrir_app", "Notes"), ("ouvrir_app", "TextEdit")
+        fait, dit, _ = lancer("ouvre Notes et TextEdit", [a, b, a, b])
+        self.assertEqual(fait, [a, b])
+        self.assertEqual(len(dit), 1)
+
     def test_limite_etapes(self):
         fait, dit, _ = lancer("tourne en rond", [("defiler", "bas")] * 20)
         self.assertEqual(len(fait), 8)

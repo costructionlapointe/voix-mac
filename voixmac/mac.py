@@ -1,6 +1,7 @@
 """Les yeux et les mains : lit l'écran et agit, par l'accessibilité de macOS."""
 import subprocess
 import time
+from collections import deque
 from pathlib import Path
 
 import ApplicationServices as AS
@@ -17,7 +18,7 @@ ROLES = {
 }
 CHAMPS = {"AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"}
 MAX_ELEMENTS = 120
-TEMPS_MAX = 4.0  # secondes pour lire l'écran
+TEMPS_MAX = 8.0  # secondes pour lire l'écran
 
 TOUCHES = {
     "entree": 36, "tab": 48, "espace": 49, "retour": 51, "echap": 53,
@@ -119,11 +120,12 @@ def _regarder():
     if fenetre is None:
         return nom_app, []
     limites = _cadre(fenetre)
-    elements, file, fin = [], [fenetre], time.monotonic() + TEMPS_MAX
-    i = 0
-    while i < len(file) and len(elements) < MAX_ELEMENTS and time.monotonic() < fin:
-        courant = file[i]
-        i += 1
+    # La page Web passe avant les barres d'outils : c'est elle qui compte le plus.
+    page, reste = deque(), deque([fenetre])
+    elements, fin = [], time.monotonic() + TEMPS_MAX
+    while (page or reste) and len(elements) < MAX_ELEMENTS and time.monotonic() < fin:
+        dans_page = bool(page)
+        courant = page.popleft() if page else reste.popleft()
         role = _lire(courant, "AXRole")
         if role in ROLES and _lire(courant, "AXEnabled") is not False:
             cadre = _cadre(courant)
@@ -131,7 +133,8 @@ def _regarder():
                 elements.append({"id": len(elements) + 1, "role": ROLES[role],
                                  "nom": _nom(courant, role), "ref": courant,
                                  "champ": role in CHAMPS})
-        file.extend(_lire(courant, "AXChildren") or [])
+        (page if dans_page or role == "AXWebArea" else reste).extend(
+            _lire(courant, "AXChildren") or [])
     return nom_app, elements
 
 

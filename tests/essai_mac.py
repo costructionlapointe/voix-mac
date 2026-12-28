@@ -94,19 +94,36 @@ def _():
     dit = []
     fait = cerveau.executer_demande("Ouvre Notes et ensuite ouvre TextEdit", mac,
                                     dit.append, lambda q: False)
-    assert "ouvert Notes" in fait and "ouvert TextEdit" in fait, (fait, dit)
+    assert fait == ["ouvert Notes", "ouvert TextEdit"], (fait, dit)
     return fait, dit
 
 
-@essai("ouvrir Safari et lire la page")
-def _():
-    cerveau.executer_demande("Ouvre Safari", mac, print, lambda q: False)
-    mac.agir("ouvrir_site", "https://example.com")
-    time.sleep(5)
-    app, elements = mac.regarder()
-    liens = [e["nom"] for e in elements if e["role"] == "lien"]
-    assert app == "Safari" and liens, (app, [e["nom"] for e in elements])
-    return liens
+def roles(limite=400):
+    """Pour comprendre un échec : les types d'éléments dans la fenêtre."""
+    f = mac._lire(mac._application(), "AXFocusedWindow")
+    file, vus = [f] if f else [], []
+    while file and len(vus) < limite:
+        e = file.pop(0)
+        vus.append(mac._lire(e, "AXRole"))
+        file.extend(mac._lire(e, "AXChildren") or [])
+    return {r: vus.count(r) for r in set(vus)}
+
+
+for nav in ("Safari", "Google Chrome"):
+    @essai(f"lire une page et cliquer un lien dans {nav}")
+    def _(nav=nav):
+        subprocess.run(["open", "-a", nav, "https://example.com"], check=True)
+        time.sleep(12)
+        debut = time.time()
+        app, elements = mac.regarder()
+        duree = time.time() - debut
+        liens = [e for e in elements if e["role"] == "lien"]
+        assert liens, (app, [e["nom"] for e in elements], roles())
+        mac.agir("cliquer", str(liens[0]["id"]), liens[0])
+        time.sleep(6)
+        titre = mac._lire(mac._lire(mac._application(), "AXFocusedWindow"), "AXTitle")
+        assert "Example Domain" not in (titre or ""), f"page pas changée : {titre}"
+        return app, liens[0]["nom"], titre, f"lu en {duree:.1f} s"
 
 
 @essai("écrire dans TextEdit et relire l'écran")
